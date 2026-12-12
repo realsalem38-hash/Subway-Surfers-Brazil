@@ -29,7 +29,6 @@
         #game-container { position: relative; width: 100%; height: 100%; }
         canvas { display: block; width: 100%; height: 100%; }
 
-        /* ---------- HUD ---------- */
         #hud {
             position: absolute;
             top: 0; left: 0;
@@ -60,7 +59,6 @@
             margin-top: 2px;
         }
 
-        /* ---------- TECLAS NA TELA ---------- */
         #keypad {
             position: absolute;
             left: 50%;
@@ -91,7 +89,6 @@
         .key[data-key="S"] { grid-column: 2; grid-row: 2; }
         .key[data-key="D"] { grid-column: 3; grid-row: 2; }
 
-        /* ---------- OVERLAYS ---------- */
         .overlay {
             position: absolute;
             inset: 0;
@@ -156,10 +153,10 @@
             border: 1px solid rgba(255, 255, 255, 0.14);
         }
         .btn-primary:active, .btn-secondary:active { opacity: 0.8; }
+        .btn-primary:disabled, .btn-secondary:disabled { opacity: 0.5; cursor: default; }
 
         .stack { display: flex; flex-direction: column; gap: 10px; }
 
-        /* ---------- MENU PRINCIPAL ---------- */
         .menu-overlay {
             align-items: stretch;
             background: linear-gradient(180deg,
@@ -212,8 +209,8 @@
         }
         .nick-input::placeholder { color: #94a3b8; }
         .nick-input:focus { border-color: #f8fafc; }
+        .nick-input:disabled { opacity: 0.7; }
 
-        /* ---------- PERSONAGENS ---------- */
         .sheet-overlay {
             align-items: flex-end;
             background: linear-gradient(to top, rgba(12, 10, 22, 0.85) 0%, rgba(12, 10, 22, 0) 60%);
@@ -251,7 +248,6 @@
         }
         .btn-equip:disabled { background: #166534; color: #dcfce7; cursor: default; }
 
-        /* ---------- CONFIGURAÇÃO ---------- */
         .setting-row {
             display: flex;
             align-items: center;
@@ -286,7 +282,6 @@
         .toggle.on { background: #22c55e; }
         .toggle.on::after { transform: translateX(22px); }
 
-        /* ---------- RANKING ---------- */
         .rank-list { list-style: none; margin-bottom: 14px; }
         .rank-list li {
             display: flex;
@@ -308,8 +303,8 @@
         .rank-list .t { font-family: 'Orbitron', sans-serif; font-variant-numeric: tabular-nums; color: #e2e8f0; font-weight: 700; }
 
         .notice { font-size: 12px !important; color: #94a3b8 !important; }
+        .notice.err { color: #fca5a5 !important; }
 
-        /* ---------- GAME OVER ---------- */
         .big-time {
             font-family: 'Orbitron', sans-serif;
             font-size: 34px;
@@ -319,6 +314,30 @@
             margin-bottom: 4px;
         }
         .best-line { font-size: 13px; color: #94a3b8; margin-bottom: 20px; }
+
+        .account-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        .account-row .nick { font-weight: 700; color: #ffffff; }
+        .account-row .guest { color: #94a3b8; }
+        .link-btn {
+            background: none;
+            border: none;
+            color: #93c5fd;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 2px 6px;
+        }
 
         #flash-overlay {
             position: absolute;
@@ -348,7 +367,29 @@
             <button class="key" data-key="D">D</button>
         </div>
 
-        <div class="overlay menu-overlay" id="menu-screen">
+        <!-- ============ TELA DE AUTH ============ -->
+        <div class="overlay hidden" id="auth-screen">
+            <div class="panel">
+                <h2 id="auth-title">Criar conta</h2>
+                <p class="sub" id="auth-sub">Seu nick será permanente e único</p>
+
+                <div class="stack" style="margin-bottom:14px;">
+                    <input type="text" id="auth-nick" class="nick-input" placeholder="nick (3-16, a-z e 0-9)" maxlength="16" autocomplete="username">
+                    <input type="email" id="auth-email" class="nick-input" placeholder="seu@email.com" autocomplete="email">
+                    <input type="password" id="auth-pass" class="nick-input" placeholder="Senha (mín. 8 caracteres)" autocomplete="new-password">
+                </div>
+
+                <div class="stack">
+                    <button class="btn-primary" id="auth-submit">Criar conta</button>
+                    <button class="btn-secondary" id="auth-toggle">Já tenho conta</button>
+                    <button class="btn-secondary" id="auth-skip">Jogar sem conta</button>
+                </div>
+                <p class="notice" id="auth-msg"></p>
+            </div>
+        </div>
+
+        <!-- ============ MENU PRINCIPAL ============ -->
+        <div class="overlay menu-overlay hidden" id="menu-screen">
             <div class="menu-layout">
                 <div class="menu-head">
                     <h1>ROBÔ RUNNER</h1>
@@ -356,7 +397,14 @@
                 </div>
                 <div class="menu-buttons">
                     <p class="rule">Desvie dos obstáculos e não toque nas moedas.</p>
+
+                    <div class="account-row">
+                        <span id="account-label" class="guest">Jogando como convidado</span>
+                        <button class="link-btn" id="account-action">Entrar</button>
+                    </div>
+
                     <input type="text" id="player-name" class="nick-input" maxlength="14" placeholder="Seu apelido no ranking" autocomplete="off">
+
                     <button class="btn-primary" id="btn-start">Start</button>
                     <button class="btn-secondary" id="btn-characters">Personagens</button>
                     <button class="btn-secondary" id="btn-settings">Configuração</button>
@@ -380,7 +428,7 @@
                 <p class="sub">Ajustes do jogo</p>
                 <div class="setting-row">
                     <span class="setting-label">Ativar teclas na tela?</span>
-                    <button class="toggle" id="toggle-keys" role="switch" aria-checked="false" aria-label="Ativar teclas na tela"></button>
+                    <button class="toggle" id="toggle-keys" role="switch" aria-checked="false"></button>
                 </div>
                 <button class="btn-secondary" id="settings-back">Voltar</button>
             </div>
@@ -419,6 +467,13 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
         import {
+            getAuth,
+            createUserWithEmailAndPassword,
+            signInWithEmailAndPassword,
+            signOut,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+        import {
             getDatabase,
             ref,
             set,
@@ -439,12 +494,8 @@
             appId: "1:31130850713:web:5fe35d2591344da1e16f08"
         };
 
-        /**
-         * ROBÔ RUNNER: RIO NO-COIN
-         */
-
         // ==========================================
-        // 1. CONFIGURAÇÕES, ESTADO E ARMAZENAMENTO
+        // 1. CONFIGURAÇÕES E ESTADO
         // ==========================================
         const CONFIG = {
             LANE_WIDTH: 2.7,
@@ -468,8 +519,6 @@
             INTRO_QUICK_DURATION: 0.5,
             FOG_MENU: 0.02,
             FOG_PLAY: 0.0052,
-
-            // Hitbox do jogador (caixa)
             HIT_HALF_W: 0.3,
             HIT_HALF_D: 0.3,
             HIT_H_STAND: 1.7,
@@ -485,7 +534,10 @@
                 } catch (e) { return fallback; }
             },
             set(key, value) {
-                try { localStorage.setItem(key, String(value)); } catch (e) { /* ignora */ }
+                try { localStorage.setItem(key, String(value)); } catch (e) {}
+            },
+            remove(key) {
+                try { localStorage.removeItem(key); } catch (e) {}
             }
         };
 
@@ -497,12 +549,15 @@
 
         let playerUid = store.get(UID_KEY, '');
         if (!playerUid) {
-            playerUid = 'p_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+            playerUid = 'guest_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
             store.set(UID_KEY, playerUid);
         }
 
+        // Usuário logado (null = convidado)
+        let currentUser = null;
+
         const state = {
-            status: 'MENU', // MENU | INTRO | PLAYING | GAMEOVER
+            status: 'MENU',
             speed: 0,
             timer: 0,
             bestTime: parseFloat(store.get(BEST_KEY, '0')) || 0,
@@ -524,22 +579,112 @@
         }
 
         // ==========================================
-        // 1B. FIREBASE REALTIME DATABASE
+        // 2. FIREBASE: AUTH + DATABASE
         // ==========================================
-        let db = null;
+        let app, auth, db;
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getDatabase(app);
+        } catch (err) {
+            console.error('Firebase init error:', err);
+        }
+
+        const NICK_REGEX = /^[a-z0-9]{3,16}$/;
+        const MIN_PASS = 8;
+
+        function validarNick(nick) {
+            if (!nick) return 'Digite um nick.';
+            if (nick.length < 3) return 'Nick precisa de pelo menos 3 caracteres.';
+            if (nick.length > 16) return 'Nick pode ter no máximo 16 caracteres.';
+            if (!NICK_REGEX.test(nick)) return 'Nick só pode ter letras minúsculas e números (sem símbolos).';
+            return null;
+        }
+
+        function traduzErro(err) {
+            const map = {
+                'auth/email-already-in-use': 'Este e-mail já está cadastrado.',
+                'auth/invalid-email': 'E-mail inválido.',
+                'auth/weak-password': 'Senha muito fraca. Use pelo menos 8 caracteres.',
+                'auth/wrong-password': 'Senha incorreta.',
+                'auth/user-not-found': 'Conta não encontrada.',
+                'auth/invalid-credential': 'E-mail ou senha incorretos.',
+                'auth/too-many-requests': 'Muitas tentativas. Tente mais tarde.',
+                'auth/network-request-failed': 'Sem conexão. Verifique sua internet.'
+            };
+            return map[err.code] || err.message || 'Erro desconhecido.';
+        }
+
+        /**
+         * Registra um novo usuário:
+         * 1) valida nick e senha no cliente
+         * 2) reserva o nick atomicamente em nicks/{nick}
+         * 3) cria conta no Authentication
+         * 4) grava users/{uid}
+         */
+        async function registrarConta(nick, email, senha) {
+            if (!auth || !db) throw new Error('Firebase não inicializado.');
+
+            const errNick = validarNick(nick);
+            if (errNick) throw new Error(errNick);
+            if (!email || !email.includes('@')) throw new Error('E-mail inválido.');
+            if (!senha || senha.length < MIN_PASS) {
+                throw new Error('Senha precisa ter pelo menos ' + MIN_PASS + ' caracteres.');
+            }
+
+            // 1) Verifica se o nick já existe (feedback rápido)
+            const nickRef = ref(db, 'nicks/' + nick);
+            const nickSnap = await get(nickRef);
+            if (nickSnap.exists()) {
+                throw new Error('Este nick já está em uso. Escolha outro.');
+            }
+
+            // 2) Cria a conta no Authentication PRIMEIRO
+            //    (evita deixar nick órfão se a criação falhar)
+            const cred = await createUserWithEmailAndPassword(auth, email, senha);
+            const uid = cred.user.uid;
+
+            // 3) Reserva o nick e grava o perfil
+            try {
+                await set(nickRef, { uid });
+                await set(ref(db, 'users/' + uid), {
+                    nick,
+                    email,
+                    createdAt: Date.now()
+                });
+            } catch (err) {
+                // Se a reserva do nick falhar (corrida), apaga a conta de auth
+                console.error('Falha ao reservar nick:', err);
+                try { await cred.user.delete(); } catch (e) {}
+                throw new Error('Não foi possível reservar o nick. Tente novamente.');
+            }
+
+            return { uid, nick };
+        }
+
+        async function entrarConta(email, senha) {
+            if (!auth) throw new Error('Firebase não inicializado.');
+            if (!email || !senha) throw new Error('Preencha e-mail e senha.');
+
+            const cred = await signInWithEmailAndPassword(auth, email, senha);
+            const uid = cred.user.uid;
+            const snap = await get(ref(db, 'users/' + uid));
+            if (!snap.exists()) {
+                // conta sem perfil (raro) → tenta recriar com nick do email
+                throw new Error('Perfil não encontrado para esta conta.');
+            }
+            return { uid, ...snap.val() };
+        }
+
+        async function sairConta() {
+            if (auth) await signOut(auth);
+        }
+
+        // ==========================================
+        // 3. RANKING
+        // ==========================================
         const rankListEl = document.getElementById('rank-list');
         const rankStatusEl = document.getElementById('rank-status');
-        const nickInputEl = document.getElementById('player-name');
-
-        nickInputEl.value = store.get(NICK_KEY, '');
-        nickInputEl.addEventListener('input', () => {
-            store.set(NICK_KEY, nickInputEl.value.trim().slice(0, 14));
-        });
-
-        function getPlayerNickname() {
-            const raw = nickInputEl.value.trim().slice(0, 14);
-            return raw || 'Corredor #' + playerUid.slice(2, 6).toUpperCase();
-        }
 
         function renderRankingRows(entries) {
             rankListEl.innerHTML = '';
@@ -550,7 +695,7 @@
                     li.className = 'empty';
                     li.innerHTML = '<span class="pos">' + (i + 1) + '</span><span class="who">---</span><span class="t">--:--.--</span>';
                 } else {
-                    if (entry.uid === playerUid) li.className = 'me';
+                    if (currentUser && entry.uid === currentUser.uid) li.className = 'me';
                     const posSpan = document.createElement('span');
                     posSpan.className = 'pos';
                     posSpan.textContent = String(i + 1);
@@ -569,10 +714,7 @@
             }
         }
 
-        try {
-            const app = initializeApp(firebaseConfig);
-            db = getDatabase(app);
-
+        if (db) {
             const top5Query = query(ref(db, 'ranking'), orderByChild('time'), limitToLast(5));
             onValue(top5Query, (snapshot) => {
                 const list = [];
@@ -588,23 +730,24 @@
                 console.error(err);
                 rankStatusEl.textContent = 'Erro ao ler o ranking.';
             });
-        } catch (err) {
-            console.error('Firebase init error:', err);
-            rankStatusEl.textContent = 'Falha ao iniciar o Firebase.';
         }
 
         async function submitScoreToFirebase(runTime) {
             if (!db || runTime <= 0.1) return;
             const cleanTime = Number(runTime.toFixed(2));
-            const userRef = ref(db, 'ranking/' + playerUid);
 
+            // Conta logada → usa UID real e nick da conta
+            // Convidado → usa UID local e nick digitado
+            const uid = currentUser ? currentUser.uid : playerUid;
+            const name = currentUser ? currentUser.nick : getPlayerNickname();
+
+            const userRef = ref(db, 'ranking/' + uid);
             try {
                 const snap = await get(userRef);
                 const prevBest = snap.exists() ? Number(snap.val().time || 0) : 0;
-
                 if (cleanTime > prevBest) {
                     await set(userRef, {
-                        name: getPlayerNickname(),
+                        name,
                         time: cleanTime,
                         char: selectedChar,
                         updatedAt: Date.now()
@@ -616,7 +759,7 @@
         }
 
         // ==========================================
-        // 2. PERSONAGENS
+        // 4. PERSONAGENS
         // ==========================================
         const CHARACTERS = {
             robot: { name: 'Robô',  emoji: '🤖', desc: 'Clássico', body: 0xcfd8e3, dark: 0x2b3544, accent: 0xf97316, skin: 0xcfd8e3, joint: 0x64748b },
@@ -628,17 +771,15 @@
         if (!CHARACTERS[selectedChar]) selectedChar = 'robot';
 
         // ==========================================
-        // 3. CENA, RENDERER E ILUMINAÇÃO
+        // 5. CENA THREE.JS
         // ==========================================
         const container = document.getElementById('game-container');
         const scene = new THREE.Scene();
-
         const FOG_HEX = 0xf2a066;
 
         function createSkyTexture() {
             const canvas = document.createElement('canvas');
-            canvas.width = 8;
-            canvas.height = 256;
+            canvas.width = 8; canvas.height = 256;
             const ctx = canvas.getContext('2d');
             const g = ctx.createLinearGradient(0, 0, 0, 256);
             g.addColorStop(0.00, '#3b3a78');
@@ -661,10 +802,7 @@
         let pixelRatio = Math.min(dpr, 1.25);
 
         const renderer = new THREE.WebGLRenderer({
-            antialias: dpr < 2,
-            alpha: false,
-            stencil: false,
-            powerPreference: 'high-performance'
+            antialias: dpr < 2, alpha: false, stencil: false, powerPreference: 'high-performance'
         });
         renderer.setPixelRatio(pixelRatio);
         renderer.setSize(window.innerWidth, window.innerHeight);
@@ -676,7 +814,7 @@
         scene.add(sunLight);
 
         // ==========================================
-        // 4. UTILITÁRIOS DE GEOMETRIA (mesclagem = poucos draw calls)
+        // 6. UTILITÁRIOS DE GEOMETRIA
         // ==========================================
         class Parts {
             constructor() {
@@ -770,17 +908,11 @@
             return out;
         }
 
-        // Cunha (rampa sólida): topo em z=0 com altura h, desce até 0 em z=len
         function makeWedge(w, h, len) {
             const x = w / 2;
             const A = [-x, 0, 0], B = [-x, h, 0], C = [-x, 0, len];
             const D = [x, 0, 0], E = [x, h, 0], F = [x, 0, len];
-            const tris = [
-                A, B, C,   D, F, E,
-                A, C, F,   A, F, D,
-                A, D, E,   A, E, B,
-                B, E, F,   B, F, C
-            ];
+            const tris = [A, B, C, D, F, E, A, C, F, A, F, D, A, D, E, A, E, B, B, E, F, B, F, C];
             const arr = new Float32Array(tris.length * 3);
             tris.forEach((v, i) => arr.set(v, i * 3));
             const g = new THREE.BufferGeometry();
@@ -789,13 +921,9 @@
             return g;
         }
 
-        // ==========================================
-        // 5. TEXTURAS
-        // ==========================================
         function makeCanvas(w, h) {
             const c = document.createElement('canvas');
-            c.width = w;
-            c.height = h;
+            c.width = w; c.height = h;
             return c;
         }
 
@@ -804,13 +932,11 @@
             const ctx = canvas.getContext('2d');
             ctx.fillStyle = '#e9e4d8';
             ctx.fillRect(0, 0, 256, 256);
-            // granulado
             for (let i = 0; i < 1400; i++) {
                 const v = 200 + Math.floor(Math.random() * 40);
                 ctx.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v - 14) + ')';
                 ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
             }
-            // ondas do calçadão de Copacabana
             ctx.fillStyle = '#23262e';
             for (let row = -1; row < 4; row++) {
                 const baseY = row * 64;
@@ -904,9 +1030,6 @@
             return new THREE.CanvasTexture(canvas);
         }
 
-        // ==========================================
-        // 6. MATERIAIS E GEOMETRIAS COMPARTILHADAS
-        // ==========================================
         const MAT = {
             ballast: new THREE.MeshLambertMaterial({ map: createBallastTexture() }),
             sidewalk: new THREE.MeshLambertMaterial({ map: createSidewalkTexture(), vertexColors: true }),
@@ -958,20 +1081,11 @@
                 this.shadowMesh.position.y = 0.04;
                 scene.add(this.shadowMesh);
 
-                this.lane = 0;
-                this.prevLane = 0;
-                this.targetX = 0;
-                this.y = 0;
-                this.prevY = 0;
-                this.vy = 0;
-                this.groundY = 0;
-                this.isGrounded = true;
-                this.isSliding = false;
-                this.slideTimer = 0;
-                this.squashY = 1;
-                this.squashXZ = 1;
-                this.flutters = [];
-                this.cape = null;
+                this.lane = 0; this.prevLane = 0; this.targetX = 0;
+                this.y = 0; this.prevY = 0; this.vy = 0; this.groundY = 0;
+                this.isGrounded = true; this.isSliding = false; this.slideTimer = 0;
+                this.squashY = 1; this.squashXZ = 1;
+                this.flutters = []; this.cape = null;
 
                 this.setCharacter(selectedChar);
 
@@ -983,13 +1097,10 @@
                     scene.add(p);
                     this.particles.push({ mesh: p, life: 0, vx: 0, vy: 0, vz: 0 });
                 }
-
                 scene.add(this.root);
             }
 
-            get hitHeight() {
-                return this.isSliding ? CONFIG.HIT_H_SLIDE : CONFIG.HIT_H_STAND;
-            }
+            get hitHeight() { return this.isSliding ? CONFIG.HIT_H_SLIDE : CONFIG.HIT_H_STAND; }
 
             setCharacter(id) {
                 this.charId = CHARACTERS[id] ? id : 'robot';
@@ -1000,16 +1111,13 @@
                 const pivot = new THREE.Group();
                 const uH = isArm ? 0.32 : 0.43;
                 const lH = isArm ? 0.3 : 0.41;
-
                 put(pivot, gSph(r * 1.15, 8, 6), jointMat);
                 put(pivot, gCyl(r, r * 0.88, uH, 8), upMat, 0, -uH / 2, 0);
-
                 const lp = new THREE.Group();
                 lp.position.y = -uH;
                 pivot.add(lp);
                 put(lp, gSph(r * 0.95, 8, 6), jointMat);
                 put(lp, gCyl(r * 0.88, r * 0.74, lH, 8), lowMat, 0, -lH / 2, 0);
-
                 if (isArm) {
                     put(lp, gSph(r * 1.05, 8, 6), endMat, 0, -lH - 0.02, 0);
                 } else {
@@ -1023,9 +1131,7 @@
                 while (this.visualGroup.children.length > 0) {
                     this.visualGroup.remove(this.visualGroup.children[0]);
                 }
-                this.flutters = [];
-                this.cape = null;
-
+                this.flutters = []; this.cape = null;
                 const d = CHARACTERS[id];
                 const body = LM(d.body), dark = LM(d.dark), acc = LM(d.accent);
                 const skin = LM(d.skin), joint = LM(d.joint);
@@ -1070,7 +1176,6 @@
 
             addRobotParts(dark, acc, joint, body) {
                 const visor = BM(0x2dd4bf);
-                // cabeça
                 put(this.head, gBox(0.52, 0.44, 0.46), body, 0, 0.23, 0);
                 put(this.head, gBox(0.44, 0.28, 0.06), dark, 0, 0.24, -0.225);
                 put(this.head, gBox(0.36, 0.09, 0.03), visor, 0, 0.25, -0.26);
@@ -1080,22 +1185,18 @@
                 earR.rotation.z = Math.PI / 2;
                 put(this.head, gCyl(0.02, 0.02, 0.2, 6), joint, 0.14, 0.55, 0.05);
                 put(this.head, gSph(0.05, 8, 6), acc, 0.14, 0.67, 0.05);
-                // peito
                 put(this.torso, gBox(0.48, 0.34, 0.08), dark, 0, 0.36, -0.25);
                 put(this.torso, gBox(0.3, 0.05, 0.03), acc, 0, 0.42, -0.3);
                 put(this.torso, gBox(0.3, 0.05, 0.03), acc, 0, 0.32, -0.3);
-                // ombreiras
                 const sL = put(this.torso, gSph(0.15, 10, 8), acc, -0.45, 0.58, 0);
                 sL.scale.set(1, 0.75, 1);
                 const sR = put(this.torso, gSph(0.15, 10, 8), acc, 0.45, 0.58, 0);
                 sR.scale.set(1, 0.75, 1);
-                // mochila (visível de costas)
                 put(this.torso, gBox(0.5, 0.5, 0.2), dark, 0, 0.36, 0.3);
                 put(this.torso, gBox(0.36, 0.05, 0.04), joint, 0, 0.5, 0.41);
                 put(this.torso, gBox(0.36, 0.05, 0.04), joint, 0, 0.4, 0.41);
                 put(this.torso, gCyl(0.1, 0.07, 0.2, 10), acc, -0.14, 0.02, 0.32);
                 put(this.torso, gCyl(0.1, 0.07, 0.2, 10), acc, 0.14, 0.02, 0.32);
-                // cinto
                 put(this.torso, gBox(0.6, 0.07, 0.4), acc, 0, 0.03, 0);
             }
 
@@ -1103,7 +1204,6 @@
                 const white = LM(0xeeeeee);
                 const hatMat = LM(0x3b1f7a);
                 const eyeMat = BM(0x1e1b4b);
-                // cabeça
                 put(this.head, gSph(0.25, 14, 10), skin, 0, 0.22, 0);
                 put(this.head, gSph(0.045, 8, 6), skin, 0, 0.2, -0.25);
                 put(this.head, gSph(0.03, 6, 6), eyeMat, -0.09, 0.28, -0.22);
@@ -1112,7 +1212,6 @@
                 beard.rotation.x = Math.PI;
                 beard.scale.z = 0.6;
                 put(this.head, gBox(0.3, 0.05, 0.08), white, 0, 0.14, -0.23);
-                // chapéu
                 const hat = new THREE.Group();
                 hat.rotation.z = 0.12;
                 this.head.add(hat);
@@ -1120,18 +1219,15 @@
                 put(hat, gCone(0.3, 0.72, 10), hatMat, 0, 0.78, 0);
                 put(hat, gCyl(0.3, 0.32, 0.08, 12), acc, 0, 0.45, 0);
                 put(hat, gBox(0.1, 0.1, 0.03), acc, 0, 0.45, -0.31);
-                // túnica: faixa e saia
                 put(this.torso, gCyl(0.31, 0.31, 0.08, 12), acc, 0, 0.04, 0).scale.z = 0.72;
                 const skirt = put(this.pelvis, gCyl(0.3, 0.5, 0.5, 12), body, 0, -0.2, 0);
                 skirt.scale.z = 0.78;
                 put(this.pelvis, gCyl(0.505, 0.505, 0.05, 12), acc, 0, -0.43, 0).scale.z = 0.78;
-                // capa (balança com o vento)
                 this.cape = new THREE.Group();
                 this.cape.position.set(0, 0.58, 0.22);
                 this.torso.add(this.cape);
                 put(this.cape, gBox(0.72, 0.95, 0.04), LM(0x1d4ed8), 0, -0.47, 0.02);
                 put(this.cape, gBox(0.72, 0.06, 0.05), acc, 0, -0.93, 0.02);
-                // cajado
                 const lp = this.rightArm.userData.lowerPivot;
                 put(lp, gCyl(0.035, 0.035, 1.7, 6), LM(0x78350f), 0, 0.1, -0.05);
                 put(lp, gCyl(0.07, 0.04, 0.1, 8), acc, 0, 0.95, -0.05);
@@ -1140,12 +1236,10 @@
 
             addNinjaParts(dark, acc, skin, body) {
                 const eyeMat = BM(0x0b0d12);
-                // capuz
                 put(this.head, gSph(0.25, 14, 10), dark, 0, 0.22, 0);
                 put(this.head, gBox(0.32, 0.1, 0.05), skin, 0, 0.25, -0.235);
                 put(this.head, gBox(0.06, 0.04, 0.02), eyeMat, -0.08, 0.255, -0.262);
                 put(this.head, gBox(0.06, 0.04, 0.02), eyeMat, 0.08, 0.255, -0.262);
-                // testeira
                 put(this.head, gCyl(0.258, 0.258, 0.07, 14), acc, 0, 0.31, 0);
                 for (const sx of [-1, 1]) {
                     const tail = new THREE.Group();
@@ -1155,7 +1249,6 @@
                     put(tail, gBox(0.08, 0.05, 0.5), acc, 0, 0, 0.25);
                     this.flutters.push(tail);
                 }
-                // cachecol
                 put(this.torso, gCyl(0.2, 0.22, 0.1, 10), acc, 0, 0.64, 0).scale.z = 0.8;
                 const scarf = new THREE.Group();
                 scarf.position.set(0.12, 0.62, 0.2);
@@ -1163,9 +1256,7 @@
                 this.torso.add(scarf);
                 put(scarf, gBox(0.16, 0.05, 0.9), acc, 0, 0, 0.45);
                 this.flutters.push(scarf);
-                // cinto
                 put(this.torso, gCyl(0.3, 0.29, 0.1, 12), acc, 0, 0.06, 0).scale.z = 0.72;
-                // katana nas costas
                 const katana = new THREE.Group();
                 katana.position.set(0, 0.38, 0.27);
                 katana.rotation.z = -0.7;
@@ -1173,7 +1264,6 @@
                 put(katana, gBox(0.05, 1.05, 0.02), LM(0xcbd5e1), 0, 0.15, 0);
                 put(katana, gCyl(0.06, 0.06, 0.03, 8), LM(0x9a7b2f), 0, -0.4, 0);
                 put(katana, gBox(0.045, 0.28, 0.035), acc, 0, -0.56, 0);
-                // faixas nos braços
                 put(this.leftArm.userData.lowerPivot, gCyl(0.085, 0.085, 0.07, 8), acc, 0, -0.1, 0);
                 put(this.rightArm.userData.lowerPivot, gCyl(0.085, 0.085, 0.07, 8), acc, 0, -0.1, 0);
             }
@@ -1184,19 +1274,11 @@
             }
 
             reset() {
-                this.lane = 0;
-                this.prevLane = 0;
-                this.targetX = 0;
+                this.lane = 0; this.prevLane = 0; this.targetX = 0;
                 this.root.position.set(0, 0, 0);
-                this.y = 0;
-                this.prevY = 0;
-                this.vy = 0;
-                this.groundY = 0;
-                this.isGrounded = true;
-                this.isSliding = false;
-                this.slideTimer = 0;
-                this.squashY = 1;
-                this.squashXZ = 1;
+                this.y = 0; this.prevY = 0; this.vy = 0; this.groundY = 0;
+                this.isGrounded = true; this.isSliding = false; this.slideTimer = 0;
+                this.squashY = 1; this.squashXZ = 1;
                 this.visualGroup.rotation.set(0, 0, 0);
                 this.visualGroup.position.set(0, 0, 0);
                 this.applyScale();
@@ -1204,23 +1286,18 @@
                 this.head.rotation.set(0, 0, 0);
                 this.shadowMesh.position.set(0, 0.05, 0);
                 this.shadowMesh.scale.set(1, 1, 1);
-                for (const p of this.particles) {
-                    p.life = 0;
-                    p.mesh.visible = false;
-                }
+                for (const p of this.particles) { p.life = 0; p.mesh.visible = false; }
             }
 
             idle() {
                 const t = state.time;
                 this.root.position.set(0, 0, 0);
                 this.visualGroup.rotation.set(0, 0, 0);
-                this.squashY = 1;
-                this.squashXZ = 1;
+                this.squashY = 1; this.squashXZ = 1;
                 this.applyScale();
                 this.visualGroup.position.y = Math.sin(t * 2.2) * 0.02;
                 this.torso.rotation.y = Math.sin(t * 0.9) * 0.08;
                 this.head.rotation.y = Math.sin(t * 1.3) * 0.2;
-
                 const a = Math.sin(t * 2.2) * 0.06;
                 this.leftArm.rotation.x = a;
                 this.rightArm.rotation.x = -a;
@@ -1230,7 +1307,6 @@
                 this.rightLeg.rotation.x = 0;
                 this.leftLeg.userData.lowerPivot.rotation.x = 0;
                 this.rightLeg.userData.lowerPivot.rotation.x = 0;
-
                 for (const f of this.flutters) f.rotation.y = Math.sin(t * 2 + f.userData.ph) * 0.1;
                 if (this.cape) this.cape.rotation.x = -0.06 - Math.sin(t * 1.5) * 0.03;
                 this.shadowMesh.position.set(0, 0.05, 0);
@@ -1254,8 +1330,7 @@
                     this.isGrounded = false;
                     this.isSliding = false;
                     this.slideTimer = 0;
-                    this.squashY = 1.22;
-                    this.squashXZ = 0.87;
+                    this.squashY = 1.22; this.squashXZ = 0.87;
                     this.spawnBurst(4, 0xe2e8f0);
                 }
             }
@@ -1269,8 +1344,7 @@
                 } else if (!this.isSliding) {
                     this.isSliding = true;
                     this.slideTimer = CONFIG.SLIDE_DURATION;
-                    this.squashY = 0.8;
-                    this.squashXZ = 1.15;
+                    this.squashY = 0.8; this.squashXZ = 1.15;
                 }
             }
 
@@ -1283,8 +1357,7 @@
                         p.mesh.material.color.setHex(colorHex);
                         p.mesh.position.set(
                             this.root.position.x + (Math.random() - 0.5) * 0.5,
-                            this.y + 0.2,
-                            0.3
+                            this.y + 0.2, 0.3
                         );
                         p.vx = (Math.random() - 0.5) * 3.0;
                         p.vy = Math.random() * 2.5 + 0.8;
@@ -1297,40 +1370,29 @@
 
             update(dt) {
                 this.prevY = this.y;
-
                 const prevX = this.root.position.x;
                 this.root.position.x = THREE.MathUtils.lerp(this.root.position.x, this.targetX, Math.min(1, dt * 16));
                 const lateralVel = (this.root.position.x - prevX) / Math.max(dt, 0.001);
 
                 if (this.isGrounded && this.vy <= 0) {
-                    if (this.groundY >= this.y - 0.8) {
-                        this.y = this.groundY;
-                        this.vy = 0;
-                    } else {
-                        this.isGrounded = false;
-                    }
+                    if (this.groundY >= this.y - 0.8) { this.y = this.groundY; this.vy = 0; }
+                    else { this.isGrounded = false; }
                 }
-
                 if (!this.isGrounded) {
                     this.vy += CONFIG.GRAVITY * dt;
                     this.y += this.vy * dt;
-
                     if (this.y <= this.groundY && this.vy <= 0) {
-                        this.y = this.groundY;
-                        this.vy = 0;
-                        this.isGrounded = true;
-                        this.squashY = 0.82;
-                        this.squashXZ = 1.15;
+                        this.y = this.groundY; this.vy = 0; this.isGrounded = true;
+                        this.squashY = 0.82; this.squashXZ = 1.15;
                         this.spawnBurst(3, 0xd1d5db);
                     }
                 }
-
                 this.root.position.y = this.y;
 
                 this.shadowMesh.position.set(this.root.position.x, this.groundY + 0.05, 0);
-                const heightAboveGround = Math.max(0, this.y - this.groundY);
-                const shadowScale = Math.max(0.45, 1 - heightAboveGround * 0.14);
-                this.shadowMesh.scale.set(shadowScale, shadowScale, 1);
+                const hag = Math.max(0, this.y - this.groundY);
+                const ss = Math.max(0.45, 1 - hag * 0.14);
+                this.shadowMesh.scale.set(ss, ss, 1);
 
                 if (this.isSliding) {
                     this.slideTimer -= dt;
@@ -1344,14 +1406,11 @@
 
                 const speedFactor = Math.max(0.55, state.speed / CONFIG.BASE_SPEED);
                 const cycle = state.time * (13.5 * speedFactor);
-
                 const targetBank = THREE.MathUtils.clamp(-lateralVel * 0.03, -0.3, 0.3);
                 this.visualGroup.rotation.z = THREE.MathUtils.lerp(this.visualGroup.rotation.z, targetBank, dt * 12);
 
                 for (const f of this.flutters) f.rotation.y = Math.sin(state.time * 9 + f.userData.ph) * 0.2;
-                if (this.cape) {
-                    this.cape.rotation.x = -(0.28 + Math.sin(state.time * 8) * 0.06 + (this.isGrounded ? 0 : 0.3));
-                }
+                if (this.cape) this.cape.rotation.x = -(0.28 + Math.sin(state.time * 8) * 0.06 + (this.isGrounded ? 0 : 0.3));
 
                 if (this.isSliding) {
                     this.visualGroup.rotation.x = THREE.MathUtils.lerp(this.visualGroup.rotation.x, 1.15, dt * 18);
@@ -1375,13 +1434,11 @@
                     this.visualGroup.rotation.x = THREE.MathUtils.lerp(this.visualGroup.rotation.x, -0.16, dt * 14);
                     const bob = Math.abs(Math.sin(cycle)) * 0.1;
                     this.visualGroup.position.y = THREE.MathUtils.lerp(this.visualGroup.position.y, bob, dt * 20);
-
                     const swing = Math.sin(cycle) * 0.95;
                     this.leftLeg.rotation.x = swing;
                     this.rightLeg.rotation.x = -swing;
                     this.leftLeg.userData.lowerPivot.rotation.x = Math.max(0, -swing) * 1.15;
                     this.rightLeg.userData.lowerPivot.rotation.x = Math.max(0, swing) * 1.15;
-
                     this.leftArm.rotation.x = -swing * 0.85;
                     this.rightArm.rotation.x = swing * 0.85;
                     this.leftArm.userData.lowerPivot.rotation.x = -0.45;
@@ -1405,7 +1462,7 @@
         }
 
         // ==========================================
-        // 8. HORIZONTE DO RIO DE JANEIRO
+        // 8. HORIZONTE DO RIO
         // ==========================================
         function buildMountain(radius, scaleY, lowHex, highHex, seed) {
             const g = new THREE.SphereGeometry(radius, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -1434,15 +1491,9 @@
             const backdrop = new THREE.Group();
             backdrop.position.set(0, 0, -235);
             backdrop.scale.set(1.25, 1.25, 1.25);
-
-            const sun = new THREE.Mesh(
-                new THREE.CircleGeometry(30, 32),
-                new THREE.MeshBasicMaterial({ color: 0xffe0a0, fog: false })
-            );
+            const sun = new THREE.Mesh(new THREE.CircleGeometry(30, 32), new THREE.MeshBasicMaterial({ color: 0xffe0a0, fog: false }));
             sun.position.set(-8, 24, -60);
             backdrop.add(sun);
-
-            // nuvens
             const cloudTex = createCloudTexture();
             for (let i = 0; i < 6; i++) {
                 const sp = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -1452,57 +1503,42 @@
                 sp.scale.set(70 + Math.random() * 30, 18, 1);
                 backdrop.add(sp);
             }
-
-            // Corcovado + Cristo Redentor
             const corcovado = buildMountain(38, 1.45, 0x2c4a3a, 0x6b6f86, 1.3);
             corcovado.position.set(-50, -1, -20);
             backdrop.add(corcovado);
-
             const statueMat = new THREE.MeshLambertMaterial({ color: 0xeceee0, fog: false });
             const statue = new THREE.Group();
             statue.position.set(-50, 54, -20);
-            const pedestal = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 2.6), statueMat);
-            pedestal.position.y = 0.8;
+            statue.add(new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 2.6), statueMat));
             const robe = new THREE.Mesh(new THREE.ConeGeometry(1.5, 7.5, 8), statueMat);
             robe.position.y = 5.6;
             const arms = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.9, 0.9), statueMat);
             arms.position.y = 8.2;
             const head = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), statueMat);
             head.position.y = 9.6;
-            statue.add(pedestal, robe, arms, head);
+            statue.add(robe, arms, head);
             backdrop.add(statue);
-
-            // Pão de Açúcar e Morro da Urca
             const pao = buildMountain(24, 1.75, 0x3d5a45, 0x8a7f8c, 4.1);
             pao.position.set(55, -1, -14);
             backdrop.add(pao);
-
             const urca = buildMountain(18, 1.0, 0x3d5a45, 0x77708a, 7.7);
             urca.position.set(22, -1, -10);
             backdrop.add(urca);
-
-            // morros mais afastados
             const m1 = buildMountain(30, 0.7, 0x35503f, 0x5d6280, 2.2);
             m1.position.set(105, -1, -35);
             backdrop.add(m1);
             const m2 = buildMountain(32, 0.6, 0x35503f, 0x5d6280, 5.5);
             m2.position.set(-115, -1, -30);
             backdrop.add(m2);
-
             scene.add(backdrop);
-
-            // mar até o horizonte
-            const sea = new THREE.Mesh(
-                new THREE.PlaneGeometry(1400, 600),
-                new THREE.MeshBasicMaterial({ color: 0x3a6a9a })
-            );
+            const sea = new THREE.Mesh(new THREE.PlaneGeometry(1400, 600), new THREE.MeshBasicMaterial({ color: 0x3a6a9a }));
             sea.rotation.x = -Math.PI / 2;
             sea.position.set(0, -0.8, -380);
             scene.add(sea);
         }
 
         // ==========================================
-        // 9. CENÁRIO (chunks mesclados) E VEÍCULOS
+        // 9. CENÁRIO
         // ==========================================
         function addPalm(p, x, z, side, seed) {
             p.setBase(x, 0.275, z, seed * 1.7);
@@ -1549,8 +1585,6 @@
             const len = CONFIG.CHUNK_LENGTH;
             const p = new THREE.Group();
             const parts = new Parts();
-
-            // dormentes e trilhos
             for (let lane = -1; lane <= 1; lane++) {
                 const cx = lane * CONFIG.LANE_WIDTH;
                 for (let z = -len / 2 + 0.6; z < len / 2; z += 1.2) {
@@ -1562,8 +1596,6 @@
                     parts.box(0.05, 0.03, len, 0xc4ccd6, cx + off, 0.235, 0);
                 }
             }
-
-            // meio-fio e grade
             for (const side of [-1, 1]) {
                 parts.box(0.3, 0.08, len, 0xb9b6ae, side * 4.75, 0.31, 0);
                 for (let z = -len / 2 + 1.5; z < len / 2; z += 3) {
@@ -1571,12 +1603,8 @@
                 }
                 parts.box(0.05, 0.05, len, 0x6b7280, side * 4.75, 0.275 + 0.9, 0);
                 parts.box(0.05, 0.05, len, 0x6b7280, side * 4.75, 0.275 + 0.5, 0);
-
-                // chão externo
                 parts.box(40, 0.5, len, 0x2f2c35, side * (13.1 + 20), -0.35, 0);
             }
-
-            // palmeiras, postes, guarda-sóis, bancos
             const umbCols = [0xe53935, 0xfdd835, 0x1e88e5, 0xfb8c00];
             let seed = 0;
             for (const side of [-1, 1]) {
@@ -1592,16 +1620,13 @@
                     parts.cyl(0.4, 0.4, 0.05, 0xf1f5f9, ux, 0.275 + 0.75, z, 0, 0, 0, 10);
                     parts.cyl(0.04, 0.04, 0.75, 0x6b7280, ux, 0.275 + 0.37, z, 0, 0, 0, 6);
                 }
-                // banco
                 const bx = side * 8.2, bz = -2;
                 parts.box(0.45, 0.08, 1.7, 0x8d6e4a, bx, 0.275 + 0.5, bz);
                 parts.box(0.08, 0.5, 1.7, 0x8d6e4a, bx + side * 0.2, 0.275 + 0.8, bz);
                 parts.box(0.08, 0.5, 0.08, 0x2a2f3a, bx, 0.275 + 0.25, bz - 0.7);
                 parts.box(0.08, 0.5, 0.08, 0x2a2f3a, bx, 0.275 + 0.25, bz + 0.7);
-                // lixeira
                 parts.cyl(0.25, 0.22, 0.8, 0x2f7d4f, side * 7.4, 0.275 + 0.4, 10, 0, 0, 0, 8);
             }
-
             const mesh = new THREE.Mesh(parts.build(), MAT.props);
             p.add(mesh);
             return mesh.geometry;
@@ -1621,7 +1646,6 @@
             const pal = [0xe9c9a0, 0xf0a99a, 0x9fc3d6, 0xe7d27c, 0xc7b3dc, 0xa9cf9e, 0xdedede, 0xf3b27a];
             const awn = [0xc62828, 0x1565c0, 0x2e7d32, 0xef6c00, 0x6a1b9a];
             const NO_TEX = [0, 0];
-
             for (const side of [-1, 1]) {
                 for (let i = 0; i < 3; i++) {
                     const depth = 11.0;
@@ -1631,30 +1655,22 @@
                     const z = -len / 2 + 6 + i * 12;
                     const col = pal[Math.floor(Math.random() * pal.length)];
                     p.box(w, h, depth, col, x, h / 2 - 0.3, z, 0, 0, 0, [depth / 6.4, h / 6.8]);
-
                     const fx = side * 13.6;
-                    // térreo (loja)
                     p.box(0.12, 3.0, depth * 0.9, 0x2d2a33, fx - side * 0.04, 1.8, z, 0, 0, 0, NO_TEX);
                     p.box(0.14, 2.2, depth * 0.55, 0x8fb4c9, fx - side * 0.05, 1.5, z, 0, 0, 0, NO_TEX);
-                    // toldo
-                    p.box(1.4, 0.12, depth * 0.8, awn[Math.floor(Math.random() * awn.length)],
-                        fx - side * 0.75, 3.5, z, 0, 0, side * 0.14, NO_TEX);
-                    // sacadas
+                    p.box(1.4, 0.12, depth * 0.8, awn[Math.floor(Math.random() * awn.length)], fx - side * 0.75, 3.5, z, 0, 0, side * 0.14, NO_TEX);
                     for (let y = 6.4; y < h - 3; y += 3.4) {
                         for (const off of [-3, 3]) {
                             p.box(0.9, 0.12, 2.4, 0xbdbdbd, fx - side * 0.45, y, z + off, 0, 0, 0, NO_TEX);
                             p.box(0.05, 0.8, 2.4, 0x3a3f48, fx - side * 0.88, y + 0.45, z + off, 0, 0, 0, NO_TEX);
                         }
                     }
-                    // telhado
                     const top = h - 0.3;
                     p.box(w + 0.3, 0.5, depth + 0.3, 0xc9c9c9, x, top + 0.2, z, 0, 0, 0, NO_TEX);
                     p.cyl(0.9, 0.9, 1.6, 0xb8bcc4, x, top + 1.3, z + 2.2, 0, 0, 0, 10);
                     p.box(2.0, 1.4, 2.0, 0xa5a9b2, x - side * 1.2, top + 1.1, z - 2.5, 0, 0, 0, NO_TEX);
                     p.cyl(0.03, 0.03, 3, 0x3a3f48, x, top + 2.0, z - 1, 0, 0, 0, 5);
                 }
-
-                // segunda fileira (prédios altos ao fundo)
                 for (let i = 0; i < 2; i++) {
                     const depth = 16, w = 12, h = 28 + Math.random() * 20;
                     const x = side * (26 + w / 2);
@@ -1666,17 +1682,15 @@
             return p.build();
         }
 
-        // --------- Veículos e barreiras ---------
         const TRAIN_SPECS = [
-            { body: 0xf2c230, roof: 0xe9e4d8, stripe: 0xf5f5f0 }, // bonde amarelo
-            { body: 0xd7dde5, roof: 0x9aa4b1, stripe: 0xf97316 }, // metrô prata
-            { body: 0xf1f3f5, roof: 0x6b7280, stripe: 0xdc2626 }  // trem branco
+            { body: 0xf2c230, roof: 0xe9e4d8, stripe: 0xf5f5f0 },
+            { body: 0xd7dde5, roof: 0x9aa4b1, stripe: 0xf97316 },
+            { body: 0xf1f3f5, roof: 0x6b7280, stripe: 0xdc2626 }
         ];
 
         function buildTrainGeo(spec, hasRamp) {
             const p = new Parts();
             const L = CONFIG.TRAIN_LENGTH, H = CONFIG.TRAIN_HEIGHT, hl = L / 2, W = 2.2;
-
             p.box(1.9, 0.5, L - 0.6, 0x20242b, 0, 0.35, 0);
             for (const z of [-hl + 2.2, -hl + 3.4, hl - 3.4, hl - 2.2]) {
                 for (const sx of [-1, 1]) {
@@ -1688,7 +1702,6 @@
             p.box(W + 0.03, 0.3, L + 0.02, spec.stripe, 0, 1.15, 0);
             p.box(1.0, 0.04, 1.6, 0xc9ced6, 0, 3.12, -2);
             p.box(1.0, 0.04, 1.6, 0xc9ced6, 0, 3.12, 2);
-
             for (const sx of [-1, 1]) {
                 for (let i = 0; i < 5; i++) {
                     p.box(0.06, 0.85, 1.7, 0x1b2735, sx * (W / 2 + 0.005), 2.15, -5.4 + i * 2.3);
@@ -1697,7 +1710,6 @@
                     p.box(0.07, 1.95, 1.2, 0x2b3039, sx * (W / 2 + 0.015), 1.6, z);
                 }
             }
-
             if (!hasRamp) {
                 p.box(1.9, 0.95, 0.06, 0x131a24, 0, 2.15, hl + 0.01);
                 p.box(0.06, 0.95, 0.07, spec.body, 0, 2.15, hl + 0.02);
@@ -1709,7 +1721,6 @@
                 p.box(0.4, 0.16, 0.04, 0xf1f5f9, 0, 0.9, hl + 0.02);
             } else {
                 p.geo(makeWedge(2.05, H, CONFIG.RAMP_LENGTH), 0xe07b39, 0, 0, hl);
-                // faixas de aviso na rampa
                 for (let i = 0; i < 4; i++) {
                     const t = (i + 0.6) / 4.4;
                     p.box(2.07, 0.06, 0.28, 0x20232a, 0, H * (1 - t) + 0.03, hl + CONFIG.RAMP_LENGTH * t, Math.atan2(H, CONFIG.RAMP_LENGTH), 0, 0);
@@ -1741,9 +1752,6 @@
         const TRAIN_GEOS = TRAIN_SPECS.map((s) => [buildTrainGeo(s, false), buildTrainGeo(s, true)]);
         const BARRIER_GEOS = { low: buildBarrierGeo(false), high: buildBarrierGeo(true) };
 
-        // ==========================================
-        // 10. MAPA INFINITO, RAMPAS E COLISÕES
-        // ==========================================
         class WorldManager {
             constructor() {
                 this.chunks = [];
@@ -1752,18 +1760,15 @@
                 this.nextWaveZ = CONFIG.FIRST_WAVE_Z;
                 this.safeLane = 0;
                 this.recycleZ = CONFIG.CHUNK_LENGTH;
-
                 this.sharedProps = buildStaticProps();
                 this.sharedSidewalk = buildSidewalkGeo();
                 this.initChunks();
             }
-
             layoutChunks() {
                 for (let i = 0; i < this.chunks.length; i++) {
                     this.chunks[i].position.z = (1 - i) * CONFIG.CHUNK_LENGTH;
                 }
             }
-
             initChunks() {
                 for (let i = 0; i < CONFIG.NUM_CHUNKS; i++) {
                     const chunk = this.createChunkMesh();
@@ -1772,56 +1777,38 @@
                 }
                 this.layoutChunks();
             }
-
             createChunkMesh() {
                 const group = new THREE.Group();
-
                 const track = new THREE.Mesh(GEO.trackBase, MAT.ballast);
                 track.position.y = -0.2;
                 group.add(track);
-
                 group.add(new THREE.Mesh(this.sharedSidewalk, MAT.sidewalk));
                 group.add(new THREE.Mesh(this.sharedProps, MAT.props));
                 group.add(new THREE.Mesh(buildBuildingsGeo(), MAT.building));
                 return group;
             }
-
             createTrain(lane, zPos, hasRamp) {
                 const type = Math.floor(Math.random() * TRAIN_GEOS.length);
                 const mesh = new THREE.Mesh(TRAIN_GEOS[type][hasRamp ? 1 : 0], MAT.vehicle);
                 mesh.position.set(lane * CONFIG.LANE_WIDTH, 0, zPos);
                 scene.add(mesh);
-
                 this.obstacles.push({
-                    type: 'TRAIN',
-                    mesh,
-                    lane,
-                    z: zPos,
-                    length: CONFIG.TRAIN_LENGTH,
-                    height: CONFIG.TRAIN_HEIGHT,
-                    halfW: 1.1,
-                    hasRamp
+                    type: 'TRAIN', mesh, lane, z: zPos,
+                    length: CONFIG.TRAIN_LENGTH, height: CONFIG.TRAIN_HEIGHT,
+                    halfW: 1.1, hasRamp
                 });
             }
-
             createBarrier(lane, zPos, isHigh) {
                 const mesh = new THREE.Mesh(isHigh ? BARRIER_GEOS.high : BARRIER_GEOS.low, MAT.vehicle);
                 mesh.position.set(lane * CONFIG.LANE_WIDTH, 0, zPos);
                 scene.add(mesh);
-
                 this.obstacles.push({
-                    type: 'BARRIER',
-                    mesh,
-                    lane,
-                    z: zPos,
-                    length: 0.5,
-                    halfW: 1.17,
-                    halfD: 0.12,
+                    type: 'BARRIER', mesh, lane, z: zPos,
+                    length: 0.5, halfW: 1.17, halfD: 0.12,
                     minY: isHigh ? 1.4 : 0.12,
                     maxY: isHigh ? 2.2 : 1.0
                 });
             }
-
             spawnCoinLine(lane, startZ, count, yHeight, arcJump) {
                 for (let i = 0; i < count; i++) {
                     const coin = new THREE.Mesh(GEO.coin, MAT.coin);
@@ -1836,7 +1823,6 @@
                     this.coins.push({ mesh: coin });
                 }
             }
-
             fillBlockedLane(lane, zPos) {
                 const r = Math.random();
                 if (r < 0.26) {
@@ -1855,51 +1841,40 @@
                     this.spawnCoinLine(lane, zPos + 6, 6, 1.0, false);
                 }
             }
-
             spawnWave(zPos) {
                 const candidates = [-1, 0, 1].filter(l => Math.abs(l - this.safeLane) <= 1);
                 const safe = candidates[Math.floor(Math.random() * candidates.length)];
                 this.safeLane = safe;
-
                 const r = Math.random();
                 if (r < 0.22) this.createBarrier(safe, zPos, false);
                 else if (r < 0.42) this.createBarrier(safe, zPos, true);
-
                 for (const lane of [-1, 0, 1]) {
                     if (lane !== safe) this.fillBlockedLane(lane, zPos);
                 }
             }
-
             reset() {
                 for (const obs of this.obstacles) scene.remove(obs.mesh);
                 for (const c of this.coins) scene.remove(c.mesh);
                 this.obstacles = [];
                 this.coins = [];
-
                 this.layoutChunks();
                 this.recycleZ = CONFIG.CHUNK_LENGTH;
                 this.nextWaveZ = CONFIG.FIRST_WAVE_Z;
                 this.safeLane = 0;
             }
-
             update(dt, player) {
                 const moveDelta = state.speed * dt;
-
                 for (const chunk of this.chunks) {
                     chunk.position.z += moveDelta;
                     if (chunk.position.z > this.recycleZ) {
                         chunk.position.z -= CONFIG.NUM_CHUNKS * CONFIG.CHUNK_LENGTH;
                     }
                 }
-
                 this.nextWaveZ += moveDelta;
                 while (this.nextWaveZ > -185) {
                     this.spawnWave(this.nextWaveZ);
-                    this.nextWaveZ -= CONFIG.WAVE_EXTENT +
-                        THREE.MathUtils.randFloat(CONFIG.WAVE_GAP_MIN, CONFIG.WAVE_GAP_MAX);
+                    this.nextWaveZ -= CONFIG.WAVE_EXTENT + THREE.MathUtils.randFloat(CONFIG.WAVE_GAP_MIN, CONFIG.WAVE_GAP_MAX);
                 }
-
-                // --- caixa do jogador ---
                 const px = player.root.position.x;
                 const hw = CONFIG.HIT_HALF_W;
                 const hd = CONFIG.HIT_HALF_D;
@@ -1907,37 +1882,29 @@
                 const prevFeet = player.prevY;
                 const top = feet + player.hitHeight;
                 let support = 0;
-
                 for (let i = this.obstacles.length - 1; i >= 0; i--) {
                     const obs = this.obstacles[i];
                     const prevZ = obs.z;
                     obs.z += moveDelta;
                     obs.mesh.position.z = obs.z;
-
                     if (obs.z - obs.length / 2 > 18) {
                         scene.remove(obs.mesh);
                         this.obstacles.splice(i, 1);
                         continue;
                     }
-
                     const obsX = obs.lane * CONFIG.LANE_WIDTH;
                     const dx = Math.abs(px - obsX);
                     if (dx >= obs.halfW + hw) continue;
-
                     if (obs.type === 'TRAIN') {
                         const H = obs.height;
                         const frontZ = obs.z + obs.length / 2;
                         const backZ = obs.z - obs.length / 2;
-
-                        // rampa
                         if (obs.hasRamp && dx < 1.15) {
                             const rEnd = frontZ + CONFIG.RAMP_LENGTH;
                             if (frontZ < 0 && rEnd > 0) {
                                 support = Math.max(support, H * rEnd / CONFIG.RAMP_LENGTH);
                             }
                         }
-
-                        // corpo do trem
                         if (frontZ + hd > 0 && backZ - hd < 0) {
                             const onTop = feet >= H - 0.5 || prevFeet >= H - 0.15;
                             if (onTop) {
@@ -1947,7 +1914,6 @@
                                 if (sideHit) {
                                     if (player.lane === obs.lane) {
                                         if (player.prevLane !== obs.lane) {
-                                            // bateu de lado ao trocar de faixa: volta pra faixa anterior
                                             player.lane = player.prevLane;
                                             player.targetX = player.lane * CONFIG.LANE_WIDTH;
                                             state.shakeTime = 0.18;
@@ -1958,7 +1924,6 @@
                                             return;
                                         }
                                     }
-                                    // senão: ainda saindo de dentro da faixa, ignora
                                 } else {
                                     triggerGameOver('obstaculo');
                                     return;
@@ -1966,7 +1931,6 @@
                             }
                         }
                     } else {
-                        // barreira: checagem varrida em Z (não atravessa em FPS baixo)
                         const zMin = Math.min(prevZ, obs.z) - obs.halfD - hd;
                         const zMax = Math.max(prevZ, obs.z) + obs.halfD + hd;
                         if (zMin < 0 && zMax > 0 &&
@@ -1976,26 +1940,21 @@
                         }
                     }
                 }
-
                 player.groundY = support;
-
                 for (let i = this.coins.length - 1; i >= 0; i--) {
                     const c = this.coins[i];
                     const prevZ = c.mesh.position.z;
                     c.mesh.position.z += moveDelta;
                     c.mesh.rotation.y += dt * 4.2;
-
                     if (c.mesh.position.z > 12) {
                         scene.remove(c.mesh);
                         this.coins.splice(i, 1);
                         continue;
                     }
-
                     const cz = c.mesh.position.z;
                     const cy = c.mesh.position.y;
                     const zMin = Math.min(prevZ, cz) - 0.45;
                     const zMax = Math.max(prevZ, cz) + 0.45;
-
                     if (Math.abs(c.mesh.position.x - px) < 0.62 &&
                         cy > feet - 0.25 && cy < top + 0.1 &&
                         zMin < 0 && zMax > 0) {
@@ -2007,7 +1966,7 @@
         }
 
         // ==========================================
-        // 11. CÂMERA
+        // 10. CÂMERA
         // ==========================================
         const INTRO_CAM = { phi0: 0.45, R0: 5.0, h0: 1.9, R1: 8.8, h1: 5.2 };
         const menuLookPos = new THREE.Vector3(0, 0.55, 0);
@@ -2020,7 +1979,6 @@
         function easeInOutCubic(x) {
             return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
         }
-
         function introCamPos(e, out) {
             const phi = THREE.MathUtils.lerp(INTRO_CAM.phi0, Math.PI, e);
             const R = THREE.MathUtils.lerp(INTRO_CAM.R0, INTRO_CAM.R1, e);
@@ -2029,7 +1987,7 @@
         }
 
         // ==========================================
-        // 12. INICIALIZAÇÃO, MENUS E CONTROLES
+        // 11. BOOT
         // ==========================================
         buildRioBackdrop();
         const player = new Player();
@@ -2046,48 +2004,50 @@
         const flashOverlay = document.getElementById('flash-overlay');
         const keypadEl = document.getElementById('keypad');
         const toggleKeysEl = document.getElementById('toggle-keys');
+        const nickInputEl = document.getElementById('player-name');
         const keyEls = {};
         keypadEl.querySelectorAll('.key').forEach((el) => { keyEls[el.dataset.key] = el; });
 
-        const SCREENS = ['menu-screen', 'characters-screen', 'settings-screen', 'ranking-screen', 'gameover-screen'];
+        nickInputEl.value = store.get(NICK_KEY, '');
+        nickInputEl.addEventListener('input', () => {
+            store.set(NICK_KEY, nickInputEl.value.trim().slice(0, 14));
+        });
 
+        function getPlayerNickname() {
+            if (currentUser) return currentUser.nick;
+            const raw = nickInputEl.value.trim().slice(0, 14);
+            return raw || 'Convidado#' + playerUid.slice(-4).toUpperCase();
+        }
+
+        const SCREENS = ['auth-screen', 'menu-screen', 'characters-screen', 'settings-screen', 'ranking-screen', 'gameover-screen'];
         function showScreen(id) {
             for (const s of SCREENS) {
                 document.getElementById(s).classList.toggle('hidden', s !== id);
             }
         }
 
-        function menuVisible() {
-            return !document.getElementById('menu-screen').classList.contains('hidden');
-        }
-
         function bestText() {
             return state.bestTime > 0 ? formatTime(state.bestTime) : '--:--.--';
         }
-
         function updateHUD() {
             timerEl.textContent = formatTime(state.timer);
             bestEl.textContent = 'MELHOR ' + bestText();
         }
-
         function applyStatusUI() {
             const inRun = state.status === 'INTRO' || state.status === 'PLAYING';
             hudEl.classList.toggle('hidden', state.status === 'MENU');
             keypadEl.classList.toggle('hidden', !(state.keysEnabled && inRun));
         }
-
         function updateToggleUI() {
             toggleKeysEl.classList.toggle('on', state.keysEnabled);
             toggleKeysEl.setAttribute('aria-checked', state.keysEnabled ? 'true' : 'false');
         }
-
         function flashKey(k) {
             if (!state.keysEnabled || !keyEls[k]) return;
             const el = keyEls[k];
             el.classList.add('active');
             setTimeout(() => el.classList.remove('active'), 130);
         }
-
         function pressKey(k) {
             flashKey(k);
             if (state.status !== 'PLAYING') return;
@@ -2105,14 +2065,12 @@
             for (const id of Object.keys(CHARACTERS)) {
                 const def = CHARACTERS[id];
                 const equipped = id === selectedChar;
-
                 const card = document.createElement('div');
                 card.className = 'char-card' + (equipped ? ' equipped' : '');
                 card.innerHTML =
                     '<div class="char-emoji">' + def.emoji + '</div>' +
                     '<div class="char-name">' + def.name + '</div>' +
                     '<div class="char-desc">' + def.desc + '</div>';
-
                 const btn = document.createElement('button');
                 btn.className = 'btn-equip';
                 btn.textContent = equipped ? 'Equipado' : 'Equipar';
@@ -2122,7 +2080,6 @@
                 grid.appendChild(card);
             }
         }
-
         function equipCharacter(id) {
             if (!CHARACTERS[id]) return;
             selectedChar = id;
@@ -2134,10 +2091,8 @@
 
         function startGame(full) {
             if (state.status === 'INTRO' || state.status === 'PLAYING') return;
-
             player.reset();
             world.reset();
-
             state.timer = 0;
             state.speed = 0;
             state.shakeTime = 0;
@@ -2145,13 +2100,11 @@
             state.introBurst = false;
             state.introCam = full;
             state.introDur = full ? CONFIG.INTRO_DURATION : CONFIG.INTRO_QUICK_DURATION;
-
             if (full) {
                 introCamPos(0, tmpV);
                 introPosOffset.copy(camera.position).sub(tmpV);
                 introLookOffset.copy(camLook).sub(menuLookPos);
             }
-
             state.status = 'INTRO';
             showScreen(null);
             applyStatusUI();
@@ -2167,6 +2120,7 @@
             showScreen('menu-screen');
             applyStatusUI();
             updateHUD();
+            refreshAccountUI();
         }
 
         function triggerGameOver(reason) {
@@ -2174,32 +2128,169 @@
             state.status = 'GAMEOVER';
             state.shakeTime = 0.4;
             state.shakeIntensity = 0.4;
-
             flashOverlay.style.opacity = '1';
             setTimeout(() => { flashOverlay.style.opacity = '0'; }, 150);
-
             const runTime = state.timer;
             if (runTime > state.bestTime) {
                 state.bestTime = runTime;
                 store.set(BEST_KEY, state.bestTime);
             }
-
             submitScoreToFirebase(runTime);
-
             document.getElementById('death-reason').textContent =
                 reason === 'moeda' ? 'Você tocou em uma moeda.' : 'Você bateu em um obstáculo.';
             document.getElementById('final-time').textContent = formatTime(runTime);
             document.getElementById('final-best').textContent = bestText();
-
             state.timer = 0;
             updateHUD();
             applyStatusUI();
-
             setTimeout(() => {
                 if (state.status === 'GAMEOVER') showScreen('gameover-screen');
             }, 280);
         }
 
+        // ==========================================
+        // 12. UI DA CONTA
+        // ==========================================
+        const accountLabelEl = document.getElementById('account-label');
+        const accountActionEl = document.getElementById('account-action');
+
+        function refreshAccountUI() {
+            if (currentUser) {
+                accountLabelEl.textContent = 'Conta: ' + currentUser.nick;
+                accountLabelEl.className = 'nick';
+                accountActionEl.textContent = 'Sair';
+                nickInputEl.value = currentUser.nick;
+                nickInputEl.disabled = true;
+            } else {
+                accountLabelEl.textContent = 'Jogando como convidado';
+                accountLabelEl.className = 'guest';
+                accountActionEl.textContent = 'Entrar';
+                nickInputEl.disabled = false;
+                if (!nickInputEl.value) nickInputEl.value = store.get(NICK_KEY, '');
+            }
+        }
+
+        accountActionEl.addEventListener('click', async () => {
+            if (currentUser) {
+                await sairConta();
+                currentUser = null;
+                store.remove(NICK_KEY);
+                nickInputEl.value = '';
+                refreshAccountUI();
+                showAuthScreen(true);
+            } else {
+                showAuthScreen(false);
+            }
+        });
+
+        // ==========================================
+        // 13. TELA DE AUTH
+        // ==========================================
+        const authScreen = document.getElementById('auth-screen');
+        const authTitle = document.getElementById('auth-title');
+        const authSub = document.getElementById('auth-sub');
+        const authNick = document.getElementById('auth-nick');
+        const authEmail = document.getElementById('auth-email');
+        const authPass = document.getElementById('auth-pass');
+        const authSubmit = document.getElementById('auth-submit');
+        const authToggle = document.getElementById('auth-toggle');
+        const authSkip = document.getElementById('auth-skip');
+        const authMsg = document.getElementById('auth-msg');
+
+        let modoCadastro = true;
+
+        function setModo(novo) {
+            modoCadastro = novo;
+            authTitle.textContent = modoCadastro ? 'Criar conta' : 'Entrar';
+            authSub.textContent = modoCadastro
+                ? 'Nick permanente e único'
+                : 'Use seu e-mail e senha';
+            authNick.style.display = modoCadastro ? 'block' : 'none';
+            authSubmit.textContent = modoCadastro ? 'Criar conta' : 'Entrar';
+            authToggle.textContent = modoCadastro ? 'Já tenho conta' : 'Criar conta';
+            authPass.setAttribute('autocomplete', modoCadastro ? 'new-password' : 'current-password');
+            authMsg.textContent = '';
+            authMsg.classList.remove('err');
+        }
+
+        function showAuthScreen(auto) {
+            setModo(auto ? false : true);
+            showScreen('auth-screen');
+        }
+
+        authToggle.addEventListener('click', () => setModo(!modoCadastro));
+
+        authNick.addEventListener('input', () => {
+            authNick.value = authNick.value.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
+        });
+
+        authSkip.addEventListener('click', () => {
+            currentUser = null;
+            showScreen('menu-screen');
+            refreshAccountUI();
+        });
+
+        authSubmit.addEventListener('click', async () => {
+            authMsg.textContent = '';
+            authMsg.classList.remove('err');
+            authSubmit.disabled = true;
+            try {
+                let resultado;
+                if (modoCadastro) {
+                    resultado = await registrarConta(authNick.value.trim(), authEmail.value.trim(), authPass.value);
+                } else {
+                    resultado = await entrarConta(authEmail.value.trim(), authPass.value);
+                }
+                currentUser = { uid: resultado.uid, nick: resultado.nick };
+                playerUid = resultado.uid;
+                store.set(UID_KEY, playerUid);
+                store.set(NICK_KEY, resultado.nick);
+                showScreen('menu-screen');
+                refreshAccountUI();
+            } catch (err) {
+                authMsg.textContent = err.message || traduzErro(err);
+                authMsg.classList.add('err');
+            } finally {
+                authSubmit.disabled = false;
+            }
+        });
+
+        // ==========================================
+        // 14. onAuthStateChanged — decide a tela inicial
+        // ==========================================
+        if (auth) {
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    try {
+                        const snap = await get(ref(db, 'users/' + user.uid));
+                        if (snap.exists()) {
+                            currentUser = { uid: user.uid, nick: snap.val().nick };
+                            playerUid = user.uid;
+                            store.set(UID_KEY, playerUid);
+                            store.set(NICK_KEY, currentUser.nick);
+                            showScreen('menu-screen');
+                            refreshAccountUI();
+                            return;
+                        }
+                    } catch (err) {
+                        console.error('Erro ao carregar perfil:', err);
+                    }
+                    // logado mas sem perfil → mostra auth
+                    showAuthScreen(false);
+                } else {
+                    // não logado → mostra auth para escolher entrar ou convidado
+                    showAuthScreen(false);
+                }
+            });
+        } else {
+            // sem Firebase → vai direto pro menu como convidado
+            showScreen('menu-screen');
+            refreshAccountUI();
+        }
+
+        // ==========================================
+        // 15. LISTENERS DO MENU E JOGO
+        // ==========================================
         document.getElementById('btn-start').addEventListener('click', () => startGame(true));
         document.getElementById('btn-characters').addEventListener('click', () => {
             renderCharacters();
@@ -2242,12 +2333,12 @@
 
         window.addEventListener('keydown', (e) => {
             if (e.repeat) return;
-            if (document.activeElement === nickInputEl) return;
+            // ignora atalhos de jogo quando digitando em inputs
+            if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
 
             const isStartKey = e.code === 'Space' || e.code === 'Enter';
-
             if (state.status === 'MENU') {
-                if (isStartKey && menuVisible()) {
+                if (isStartKey && !document.getElementById('menu-screen').classList.contains('hidden')) {
                     e.preventDefault();
                     startGame(true);
                 }
@@ -2261,7 +2352,6 @@
                 return;
             }
             if (state.status !== 'PLAYING') return;
-
             const k = KEY_MAP[e.code];
             if (!k) return;
             e.preventDefault();
@@ -2269,28 +2359,20 @@
         });
 
         let swipeStart = null;
-
         window.addEventListener('pointerdown', (e) => {
             swipeStart = { x: e.clientX, y: e.clientY };
         });
-
         window.addEventListener('pointerup', (e) => {
             if (!swipeStart) return;
             const dx = e.clientX - swipeStart.x;
             const dy = e.clientY - swipeStart.y;
             swipeStart = null;
-
             if (state.status !== 'PLAYING') return;
             const minSwipe = 26;
             if (Math.abs(dx) < minSwipe && Math.abs(dy) < minSwipe) return;
-
-            if (Math.abs(dx) > Math.abs(dy)) {
-                pressKey(dx > 0 ? 'D' : 'A');
-            } else {
-                pressKey(dy < 0 ? 'W' : 'S');
-            }
+            if (Math.abs(dx) > Math.abs(dy)) pressKey(dx > 0 ? 'D' : 'A');
+            else pressKey(dy < 0 ? 'W' : 'S');
         });
-
         window.addEventListener('pointercancel', () => { swipeStart = null; });
 
         window.addEventListener('resize', () => {
@@ -2304,11 +2386,10 @@
         applyStatusUI();
         updateHUD();
 
-        // pré-compila shaders para evitar travada no primeiro frame
         renderer.compile(scene, camera);
 
         // ==========================================
-        // 13. LOOP PRINCIPAL (com resolução adaptativa)
+        // 16. LOOP
         // ==========================================
         const clock = new THREE.Clock();
         let perfFrames = 0;
@@ -2323,7 +2404,6 @@
                 const avg = perfAcc / perfFrames;
                 perfFrames = 0;
                 perfAcc = 0;
-                // abaixo de ~38 FPS: reduz a resolução interna
                 if (avg > 0.026 && perfCooldown <= 0 && pixelRatio > 0.6) {
                     pixelRatio = Math.max(0.6, pixelRatio - 0.15);
                     renderer.setPixelRatio(pixelRatio);
@@ -2335,7 +2415,6 @@
 
         function animate() {
             requestAnimationFrame(animate);
-
             const rawDt = clock.getDelta();
             const dt = Math.min(rawDt, 0.05);
             state.time += dt;
@@ -2343,11 +2422,9 @@
             if (rawDt < 0.25 && (state.status === 'PLAYING' || state.status === 'INTRO')) adaptQuality(rawDt);
 
             let introK = 0;
-
             if (state.status === 'PLAYING') {
                 state.speed = Math.min(CONFIG.MAX_SPEED, state.speed + CONFIG.SPEED_ACCEL * dt);
                 state.timer += dt;
-
                 world.update(dt, player);
                 player.update(dt);
                 if (state.status === 'PLAYING') updateHUD();
@@ -2356,20 +2433,11 @@
                 introK = Math.min(1, state.introT / state.introDur);
                 const sk = THREE.MathUtils.clamp((introK - 0.25) / 0.75, 0, 1);
                 state.speed = CONFIG.BASE_SPEED * sk * sk * (3 - 2 * sk);
-
                 world.recycleZ = (state.introCam && introK < 0.7) ? 99999 : CONFIG.CHUNK_LENGTH;
-
-                if (introK < 0.25) {
-                    player.squashY = 0.85;
-                    player.squashXZ = 1.1;
-                } else if (!state.introBurst) {
-                    state.introBurst = true;
-                    player.spawnBurst(6, 0xd1d5db);
-                }
-
+                if (introK < 0.25) { player.squashY = 0.85; player.squashXZ = 1.1; }
+                else if (!state.introBurst) { state.introBurst = true; player.spawnBurst(6, 0xd1d5db); }
                 world.update(dt, player);
                 player.update(dt);
-
                 if (introK >= 1) {
                     state.status = 'PLAYING';
                     state.speed = CONFIG.BASE_SPEED;
@@ -2402,7 +2470,6 @@
                 camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, dt * 8);
                 camera.position.z = THREE.MathUtils.lerp(camera.position.z, 8.8, dt * 9);
                 camLook.set(player.root.position.x * 0.35, 1.8 + player.y * 0.5, -12);
-
                 if (state.shakeTime > 0) {
                     state.shakeTime -= dt;
                     camera.position.x += (Math.random() - 0.5) * state.shakeIntensity;
@@ -2414,11 +2481,8 @@
             renderer.render(scene, camera);
         }
 
-        if (document.readyState === 'complete') {
-            animate();
-        } else {
-            window.addEventListener('load', animate);
-        }
+        if (document.readyState === 'complete') animate();
+        else window.addEventListener('load', animate);
     </script>
 </body>
 </html>
