@@ -367,7 +367,6 @@
             <button class="key" data-key="D">D</button>
         </div>
 
-        <!-- ============ TELA DE AUTH ============ -->
         <div class="overlay hidden" id="auth-screen">
             <div class="panel">
                 <h2 id="auth-title">Criar conta</h2>
@@ -388,7 +387,6 @@
             </div>
         </div>
 
-        <!-- ============ MENU PRINCIPAL ============ -->
         <div class="overlay menu-overlay hidden" id="menu-screen">
             <div class="menu-layout">
                 <div class="menu-head">
@@ -437,7 +435,7 @@
         <div class="overlay hidden" id="ranking-screen">
             <div class="panel">
                 <h2>Ranking Global</h2>
-                <p class="sub">Melhores tempos sem pegar moedas</p>
+                <p class="sub">Melhores tempos verificados pelo servidor</p>
                 <ol class="rank-list" id="rank-list">
                     <li class="empty"><span class="pos">1</span><span class="who">---</span><span class="t">--:--.--</span></li>
                     <li class="empty"><span class="pos">2</span><span class="who">---</span><span class="t">--:--.--</span></li>
@@ -495,6 +493,51 @@
         };
 
         // ==========================================
+        // ANTI-CHEAT (camada cliente)
+        // ==========================================
+        const ANTI_CHEAT = {
+            runValida: true,
+            runStartedAt: 0,
+            runNonce: '',
+            tamperCount: 0,
+            motivo: '',
+
+            marcarInvalida(motivo) {
+                if (!this.runValida) return;
+                this.runValida = false;
+                this.motivo = motivo;
+                console.warn('[ANTI-CHEAT] Run invalidada:', motivo);
+            },
+
+            gerarNonce() {
+                if (crypto && crypto.randomUUID) return crypto.randomUUID();
+                const arr = new Uint8Array(16);
+                crypto.getRandomValues(arr);
+                return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+            }
+        };
+
+        // Congela o prototype do Storage para impedir injeção no recorde local
+        (function protegerBestTime() {
+            const KEY = 'robo_rio_nocoin_besttime';
+            const origSet = Storage.prototype.setItem;
+            Object.defineProperty(Storage.prototype, 'setItem', {
+                value: function(k, v) {
+                    if (k === KEY) {
+                        const n = parseFloat(v);
+                        if (!isFinite(n) || n < 0 || n > 3600) {
+                            ANTI_CHEAT.marcarInvalida('best_time_adulterado');
+                            return;
+                        }
+                    }
+                    return origSet.call(this, k, v);
+                },
+                writable: false,
+                configurable: false
+            });
+        })();
+
+        // ==========================================
         // 1. CONFIGURAÇÕES E ESTADO
         // ==========================================
         const CONFIG = {
@@ -523,7 +566,9 @@
             HIT_HALF_D: 0.3,
             HIT_H_STAND: 1.7,
             HIT_H_SLIDE: 0.85,
-            MODEL_SCALE: 0.9
+            MODEL_SCALE: 0.9,
+            MAX_RUN_TIME: 3600,
+            MIN_RUN_TIME: 1.5
         };
 
         const store = {
@@ -553,7 +598,6 @@
             store.set(UID_KEY, playerUid);
         }
 
-        // Usuário logado (null = convidado)
         let currentUser = null;
 
         const state = {
@@ -579,7 +623,7 @@
         }
 
         // ==========================================
-        // 2. FIREBASE: AUTH + DATABASE
+        // 2. FIREBASE
         // ==========================================
         let app, auth, db;
         try {
@@ -610,21 +654,14 @@
                 'auth/user-not-found': 'Conta não encontrada.',
                 'auth/invalid-credential': 'E-mail ou senha incorretos.',
                 'auth/too-many-requests': 'Muitas tentativas. Tente mais tarde.',
-                'auth/network-request-failed': 'Sem conexão. Verifique sua internet.'
+                'auth/network-request-failed': 'Sem conexão. Verifique sua internet.',
+                'PERMISSION_DENIED': 'Servidor recusou o envio (anti-cheat).'
             };
             return map[err.code] || err.message || 'Erro desconhecido.';
         }
 
-        /**
-         * Registra um novo usuário:
-         * 1) valida nick e senha no cliente
-         * 2) reserva o nick atomicamente em nicks/{nick}
-         * 3) cria conta no Authentication
-         * 4) grava users/{uid}
-         */
         async function registrarConta(nick, email, senha) {
             if (!auth || !db) throw new Error('Firebase não inicializado.');
-
             const errNick = validarNick(nick);
             if (errNick) throw new Error(errNick);
             if (!email || !email.includes('@')) throw new Error('E-mail inválido.');
@@ -632,47 +669,33 @@
                 throw new Error('Senha precisa ter pelo menos ' + MIN_PASS + ' caracteres.');
             }
 
-            // 1) Verifica se o nick já existe (feedback rápido)
             const nickRef = ref(db, 'nicks/' + nick);
             const nickSnap = await get(nickRef);
-            if (nickSnap.exists()) {
-                throw new Error('Este nick já está em uso. Escolha outro.');
-            }
+            if (nickSnap.exists()) throw new Error('Este nick já está em uso.');
 
-            // 2) Cria a conta no Authentication PRIMEIRO
-            //    (evita deixar nick órfão se a criação falhar)
             const cred = await createUserWithEmailAndPassword(auth, email, senha);
             const uid = cred.user.uid;
 
-            // 3) Reserva o nick e grava o perfil
             try {
                 await set(nickRef, { uid });
                 await set(ref(db, 'users/' + uid), {
-                    nick,
-                    email,
-                    createdAt: Date.now()
+                    nick, email, createdAt: Date.now()
                 });
             } catch (err) {
-                // Se a reserva do nick falhar (corrida), apaga a conta de auth
                 console.error('Falha ao reservar nick:', err);
                 try { await cred.user.delete(); } catch (e) {}
                 throw new Error('Não foi possível reservar o nick. Tente novamente.');
             }
-
             return { uid, nick };
         }
 
         async function entrarConta(email, senha) {
             if (!auth) throw new Error('Firebase não inicializado.');
             if (!email || !senha) throw new Error('Preencha e-mail e senha.');
-
             const cred = await signInWithEmailAndPassword(auth, email, senha);
             const uid = cred.user.uid;
             const snap = await get(ref(db, 'users/' + uid));
-            if (!snap.exists()) {
-                // conta sem perfil (raro) → tenta recriar com nick do email
-                throw new Error('Perfil não encontrado para esta conta.');
-            }
+            if (!snap.exists()) throw new Error('Perfil não encontrado.');
             return { uid, ...snap.val() };
         }
 
@@ -699,15 +722,12 @@
                     const posSpan = document.createElement('span');
                     posSpan.className = 'pos';
                     posSpan.textContent = String(i + 1);
-
                     const whoSpan = document.createElement('span');
                     whoSpan.className = 'who';
                     whoSpan.textContent = entry.name || 'Corredor';
-
                     const timeSpan = document.createElement('span');
                     timeSpan.className = 't';
                     timeSpan.textContent = formatTime(Number(entry.time) || 0);
-
                     li.append(posSpan, whoSpan, timeSpan);
                 }
                 rankListEl.appendChild(li);
@@ -732,34 +752,70 @@
             });
         }
 
-        async function submitScoreToFirebase(runTime) {
-            if (!db || runTime <= 0.1) return;
-            const cleanTime = Number(runTime.toFixed(2));
+        // ==========================================
+        // 4. ENVIO DE RUN (cliente → /runs/{uid})
+        // O ranking NÃO é escrito pelo cliente. As regras do Firebase
+        // validam cada run. O ranking é atualizado por um admin externo.
+        // ==========================================
+        async function submitRunToFirebase(runTime) {
+            if (!db || !currentUser || runTime <= 0.1) return;
+            if (!ANTI_CHEAT.runValida) {
+                console.warn('[ANTI-CHEAT] Envio bloqueado:', ANTI_CHEAT.motivo);
+                return;
+            }
+            if (runTime < CONFIG.MIN_RUN_TIME || runTime > CONFIG.MAX_RUN_TIME) {
+                ANTI_CHEAT.marcarInvalida('tempo_fora_limites');
+                return;
+            }
 
-            // Conta logada → usa UID real e nick da conta
-            // Convidado → usa UID local e nick digitado
-            const uid = currentUser ? currentUser.uid : playerUid;
-            const name = currentUser ? currentUser.nick : getPlayerNickname();
+            const uid = currentUser.uid;
+            const runId = 'run_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
 
-            const userRef = ref(db, 'ranking/' + uid);
+            const startedAt = ANTI_CHEAT.runStartedAt || (Date.now() - runTime * 1000);
+            const endedAt = Date.now();
+            const duracaoReal = (endedAt - startedAt) / 1000;
+
+            // Coerência temporal no cliente (servidor valida de novo)
+            if (Math.abs(duracaoReal - runTime) > 2.5) {
+                ANTI_CHEAT.marcarInvalida('time_mismatch_cliente');
+                return;
+            }
+
+            const nonce = ANTI_CHEAT.runNonce;
+            if (!nonce || nonce.length < 16) {
+                ANTI_CHEAT.marcarInvalida('nonce_invalido');
+                return;
+            }
+
             try {
-                const snap = await get(userRef);
-                const prevBest = snap.exists() ? Number(snap.val().time || 0) : 0;
-                if (cleanTime > prevBest) {
-                    await set(userRef, {
-                        name,
-                        time: cleanTime,
-                        char: selectedChar,
-                        updatedAt: Date.now()
-                    });
-                }
+                // Reserva o nonce (servidor bloqueia reuso)
+                await set(ref(db, 'nonces/' + nonce), {
+                    uid, ts: endedAt
+                });
+
+                // Envia a run (servidor valida com .validate)
+                await set(ref(db, 'runs/' + uid + '/' + runId), {
+                    time: Number(runTime.toFixed(2)),
+                    startedAt,
+                    endedAt,
+                    nonce,
+                    char: selectedChar
+                });
             } catch (err) {
-                console.error('Erro ao salvar recorde:', err);
+                console.error('Erro ao enviar run:', err);
+                if (currentUser && db) {
+                    try {
+                        await set(ref(db, 'cheatReports/' + uid + '/' + Date.now()), {
+                            motivo: err.code || 'envio_falhou',
+                            ts: Date.now()
+                        });
+                    } catch (e) {}
+                }
             }
         }
 
         // ==========================================
-        // 4. PERSONAGENS
+        // 5. PERSONAGENS
         // ==========================================
         const CHARACTERS = {
             robot: { name: 'Robô',  emoji: '🤖', desc: 'Clássico', body: 0xcfd8e3, dark: 0x2b3544, accent: 0xf97316, skin: 0xcfd8e3, joint: 0x64748b },
@@ -771,7 +827,7 @@
         if (!CHARACTERS[selectedChar]) selectedChar = 'robot';
 
         // ==========================================
-        // 5. CENA THREE.JS
+        // 6. CENA THREE.JS (idêntico ao original)
         // ==========================================
         const container = document.getElementById('game-container');
         const scene = new THREE.Scene();
@@ -808,13 +864,24 @@
         renderer.setSize(window.innerWidth, window.innerHeight);
         container.appendChild(renderer.domElement);
 
+        // ---- Anti-tamper: congela o prototype do renderer ----
+        const origRender = THREE.WebGLRenderer.prototype.render;
+        Object.defineProperty(THREE.WebGLRenderer.prototype, 'render', {
+            value: function(s, c) {
+                if (window.__verificarIntegridadeCena) window.__verificarIntegridadeCena(s);
+                return origRender.call(this, s, c);
+            },
+            writable: false,
+            configurable: false
+        });
+
         scene.add(new THREE.HemisphereLight(0xfff0dd, 0x4a4256, 1.0));
         const sunLight = new THREE.DirectionalLight(0xffd6a0, 1.0);
         sunLight.position.set(-18, 34, 20);
         scene.add(sunLight);
 
         // ==========================================
-        // 6. UTILITÁRIOS DE GEOMETRIA
+        // 7. UTILITÁRIOS DE GEOMETRIA
         // ==========================================
         class Parts {
             constructor() {
@@ -1051,7 +1118,7 @@
         };
 
         // ==========================================
-        // 7. PERSONAGEM
+        // 8. PERSONAGEM
         // ==========================================
         const GCACHE = {};
         function G(key, make) { return GCACHE[key] || (GCACHE[key] = make()); }
@@ -1462,7 +1529,7 @@
         }
 
         // ==========================================
-        // 8. HORIZONTE DO RIO
+        // 9. HORIZONTE
         // ==========================================
         function buildMountain(radius, scaleY, lowHex, highHex, seed) {
             const g = new THREE.SphereGeometry(radius, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -1538,7 +1605,7 @@
         }
 
         // ==========================================
-        // 9. CENÁRIO
+        // 10. CENÁRIO
         // ==========================================
         function addPalm(p, x, z, side, seed) {
             p.setBase(x, 0.275, z, seed * 1.7);
@@ -1966,7 +2033,41 @@
         }
 
         // ==========================================
-        // 10. CÂMERA
+        // 11. INTEGRIDADE DA CENA (anti-tamper)
+        // ==========================================
+        window.__verificarIntegridadeCena = function(sceneAtual) {
+            if (state.status !== 'PLAYING' && state.status !== 'INTRO') return;
+            let suspeitos = 0;
+            const totalObs = world.obstacles.length;
+            const totalCoins = world.coins.length;
+
+            for (const obs of world.obstacles) {
+                if (obs.mesh.position.y < -0.5) suspeitos++;
+            }
+            for (const c of world.coins) {
+                if (c.mesh.position.y < -0.5) suspeitos++;
+            }
+            if (suspeitos > 0) {
+                ANTI_CHEAT.marcarInvalida('objetos_movidos');
+                // Restaura posições
+                for (const obs of world.obstacles) {
+                    if (obs.mesh.position.y < -0.5) obs.mesh.position.y = 0;
+                }
+                for (const c of world.coins) {
+                    if (c.mesh.position.y < -0.5) c.mesh.position.y = 1.0;
+                }
+            }
+            // Detecta se alguém removeu os obstáculos da cena
+            if (totalObs > 0) {
+                const naCena = sceneAtual.children.filter(o => world.obstacles.some(obs => obs.mesh === o)).length;
+                if (naCena < totalObs * 0.5) {
+                    ANTI_CHEAT.marcarInvalida('obstaculos_removidos');
+                }
+            }
+        };
+
+        // ==========================================
+        // 12. CÂMERA
         // ==========================================
         const INTRO_CAM = { phi0: 0.45, R0: 5.0, h0: 1.9, R1: 8.8, h1: 5.2 };
         const menuLookPos = new THREE.Vector3(0, 0.55, 0);
@@ -1987,7 +2088,7 @@
         }
 
         // ==========================================
-        // 11. BOOT
+        // 13. BOOT
         // ==========================================
         buildRioBackdrop();
         const player = new Player();
@@ -2105,6 +2206,11 @@
                 introPosOffset.copy(camera.position).sub(tmpV);
                 introLookOffset.copy(camLook).sub(menuLookPos);
             }
+            // Reset anti-cheat
+            ANTI_CHEAT.runValida = true;
+            ANTI_CHEAT.motivo = '';
+            ANTI_CHEAT.runStartedAt = Date.now();
+            ANTI_CHEAT.runNonce = ANTI_CHEAT.gerarNonce();
             state.status = 'INTRO';
             showScreen(null);
             applyStatusUI();
@@ -2135,7 +2241,7 @@
                 state.bestTime = runTime;
                 store.set(BEST_KEY, state.bestTime);
             }
-            submitScoreToFirebase(runTime);
+            submitRunToFirebase(runTime);
             document.getElementById('death-reason').textContent =
                 reason === 'moeda' ? 'Você tocou em uma moeda.' : 'Você bateu em um obstáculo.';
             document.getElementById('final-time').textContent = formatTime(runTime);
@@ -2149,7 +2255,7 @@
         }
 
         // ==========================================
-        // 12. UI DA CONTA
+        // 14. UI DA CONTA
         // ==========================================
         const accountLabelEl = document.getElementById('account-label');
         const accountActionEl = document.getElementById('account-action');
@@ -2184,7 +2290,7 @@
         });
 
         // ==========================================
-        // 13. TELA DE AUTH
+        // 15. TELA DE AUTH
         // ==========================================
         const authScreen = document.getElementById('auth-screen');
         const authTitle = document.getElementById('auth-title');
@@ -2202,9 +2308,7 @@
         function setModo(novo) {
             modoCadastro = novo;
             authTitle.textContent = modoCadastro ? 'Criar conta' : 'Entrar';
-            authSub.textContent = modoCadastro
-                ? 'Nick permanente e único'
-                : 'Use seu e-mail e senha';
+            authSub.textContent = modoCadastro ? 'Nick permanente e único' : 'Use seu e-mail e senha';
             authNick.style.display = modoCadastro ? 'block' : 'none';
             authSubmit.textContent = modoCadastro ? 'Criar conta' : 'Entrar';
             authToggle.textContent = modoCadastro ? 'Já tenho conta' : 'Criar conta';
@@ -2255,9 +2359,6 @@
             }
         });
 
-        // ==========================================
-        // 14. onAuthStateChanged — decide a tela inicial
-        // ==========================================
         if (auth) {
             onAuthStateChanged(auth, async (user) => {
                 if (user) {
@@ -2275,21 +2376,18 @@
                     } catch (err) {
                         console.error('Erro ao carregar perfil:', err);
                     }
-                    // logado mas sem perfil → mostra auth
                     showAuthScreen(false);
                 } else {
-                    // não logado → mostra auth para escolher entrar ou convidado
                     showAuthScreen(false);
                 }
             });
         } else {
-            // sem Firebase → vai direto pro menu como convidado
             showScreen('menu-screen');
             refreshAccountUI();
         }
 
         // ==========================================
-        // 15. LISTENERS DO MENU E JOGO
+        // 16. LISTENERS DO MENU E JOGO
         // ==========================================
         document.getElementById('btn-start').addEventListener('click', () => startGame(true));
         document.getElementById('btn-characters').addEventListener('click', () => {
@@ -2333,9 +2431,7 @@
 
         window.addEventListener('keydown', (e) => {
             if (e.repeat) return;
-            // ignora atalhos de jogo quando digitando em inputs
             if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-
             const isStartKey = e.code === 'Space' || e.code === 'Enter';
             if (state.status === 'MENU') {
                 if (isStartKey && !document.getElementById('menu-screen').classList.contains('hidden')) {
@@ -2389,7 +2485,7 @@
         renderer.compile(scene, camera);
 
         // ==========================================
-        // 16. LOOP
+        // 17. LOOP PRINCIPAL
         // ==========================================
         const clock = new THREE.Clock();
         let perfFrames = 0;
