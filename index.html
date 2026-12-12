@@ -586,19 +586,14 @@
             onValue
         } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
-        // ==========================================
-        // 0. COLE AQUI A CONFIGURAÇÃO DO SEU FIREBASE
-        // ==========================================
         const firebaseConfig = {
             apiKey: "AIzaSyDbRazSFRwCUPVcoeWHIA1f0pQmRX7xTsw",
-    authDomain: "jogo-6ef4d.firebaseapp.com",
-    databaseURL: "https://jogo-6ef4d-default-rtdb.firebaseio.com",
-    projectId: "jogo-6ef4d",
-    storageBucket: "jogo-6ef4d.firebasestorage.app",
-    messagingSenderId: "31130850713",
-    appId: "1:31130850713:web:5fe35d2591344da1e16f08"
-};
-"
+            authDomain: "jogo-6ef4d.firebaseapp.com",
+            databaseURL: "https://jogo-6ef4d-default-rtdb.firebaseio.com",
+            projectId: "jogo-6ef4d",
+            storageBucket: "jogo-6ef4d.firebasestorage.app",
+            messagingSenderId: "31130850713",
+            appId: "1:31130850713:web:5fe35d2591344da1e16f08"
         };
 
         /**
@@ -650,7 +645,6 @@
         const NICK_KEY = 'robo_rio_nickname';
         const UID_KEY  = 'robo_rio_player_uid';
 
-        // Gera um ID único por dispositivo para cada jogador ter 1 linha própria no ranking
         let playerUid = store.get(UID_KEY, '');
         if (!playerUid) {
             playerUid = 'p_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -726,30 +720,24 @@
         }
 
         try {
-            if (!firebaseConfig.databaseURL.includes('SEU_PROJETO')) {
-                const app = initializeApp(firebaseConfig);
-                db = getDatabase(app);
+            const app = initializeApp(firebaseConfig);
+            db = getDatabase(app);
 
-                // Escuta em tempo real os 5 maiores tempos
-                const top5Query = query(ref(db, 'ranking'), orderByChild('time'), limitToLast(5));
-                onValue(top5Query, (snapshot) => {
-                    const list = [];
-                    snapshot.forEach((child) => {
-                        list.push({ uid: child.key, ...child.val() });
-                    });
-                    // limitToLast retorna em ordem crescente; inverte para maior tempo primeiro
-                    list.sort((a, b) => (b.time || 0) - (a.time || 0));
-                    renderRankingRows(list);
-                    rankStatusEl.textContent = list.length
-                        ? 'Atualizado em tempo real'
-                        : 'Nenhum recorde ainda. Seja o primeiro!';
-                }, (err) => {
-                    console.error(err);
-                    rankStatusEl.textContent = 'Erro ao ler o ranking.';
+            const top5Query = query(ref(db, 'ranking'), orderByChild('time'), limitToLast(5));
+            onValue(top5Query, (snapshot) => {
+                const list = [];
+                snapshot.forEach((child) => {
+                    list.push({ uid: child.key, ...child.val() });
                 });
-            } else {
-                rankStatusEl.textContent = 'Configure o firebaseConfig no código.';
-            }
+                list.sort((a, b) => (b.time || 0) - (a.time || 0));
+                renderRankingRows(list);
+                rankStatusEl.textContent = list.length
+                    ? 'Atualizado em tempo real'
+                    : 'Nenhum recorde ainda. Seja o primeiro!';
+            }, (err) => {
+                console.error(err);
+                rankStatusEl.textContent = 'Erro ao ler o ranking.';
+            });
         } catch (err) {
             console.error('Firebase init error:', err);
             rankStatusEl.textContent = 'Falha ao iniciar o Firebase.';
@@ -764,7 +752,6 @@
                 const snap = await get(userRef);
                 const prevBest = snap.exists() ? Number(snap.val().time || 0) : 0;
 
-                // Só grava se superou o recorde pessoal salvo na nuvem
                 if (cleanTime > prevBest) {
                     await set(userRef, {
                         name: getPlayerNickname(),
@@ -1939,7 +1926,6 @@
                 store.set(BEST_KEY, state.bestTime);
             }
 
-            // Envia o tempo para o ranking do Firebase
             submitScoreToFirebase(runTime);
 
             document.getElementById('death-reason').textContent =
@@ -1998,7 +1984,6 @@
 
         window.addEventListener('keydown', (e) => {
             if (e.repeat) return;
-            // Não inicia o jogo se o jogador estiver digitando o apelido
             if (document.activeElement === nickInputEl) return;
 
             const isStartKey = e.code === 'Space' || e.code === 'Enter';
@@ -2144,7 +2129,6 @@
             renderer.render(scene, camera);
         }
 
-        // Como type="module" já é diferido, garantimos que o loop inicie mesmo se window.load já ocorreu
         if (document.readyState === 'complete') {
             animate();
         } else {
